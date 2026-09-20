@@ -8,7 +8,7 @@ Data pipeline: LTA DataMall → clean → PostgreSQL → SQL analysis → findin
 ## Status
 
 - [x] Repo scaffolded
-- [ ] Ingestion working end to end for one month
+- [x] Ingestion working end to end for one month
 - [ ] Data cleaned and loaded into PostgreSQL
 - [ ] First finding written up
 

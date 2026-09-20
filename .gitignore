@@ -1,5 +1,6 @@
 # secrets
 .env
+PLANNING.md
 
 # python
 venv/
@@ -19,3 +20,4 @@ data/processed/*.parquet
 .vscode/
 .idea/
 .DS_Store
+

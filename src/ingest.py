@@ -19,8 +19,11 @@ Usage:
 """
 
 import argparse
+import io
 import os
+import re
 import sys
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -58,11 +61,24 @@ def get_download_link(account_key: str, date: str | None = None) -> str:
     return values[0]["Link"]
 
 
-def download_csv(link: str, dest_path: Path) -> None:
-    """Download the CSV from the (short-lived) link LTA gave us."""
+def download_csv(link: str) -> tuple[bytes, str]:
+    """Download and extract the CSV from the (short-lived) link LTA gave us.
+
+    Despite the API implying a direct CSV, LTA actually serves these links
+    as a zip archive containing a single CSV member (e.g.
+    'transport_node_train_202608.csv'). Returns (csv_bytes, member_name);
+    the member name encodes the actual data month, which can lag the month
+    we requested.
+    """
     resp = requests.get(link, timeout=60)
     resp.raise_for_status()
-    dest_path.write_bytes(resp.content)
+
+    with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
+        members = zf.namelist()
+        if len(members) != 1:
+            raise RuntimeError(f"Expected exactly one file inside the zip, got {members}")
+        member_name = members[0]
+        return zf.read(member_name), member_name
 
 
 def main() -> None:
@@ -87,15 +103,18 @@ def main() -> None:
     print(f"Requesting download link for date={args.date or '(latest)'}...")
     link = get_download_link(account_key, args.date)
 
-    # Name the file by the requested month if we know it, otherwise today's
-    # pull date, so re-running the script doesn't silently overwrite a
-    # different month's data.
-    label = args.date or datetime.now().strftime("%Y%m")
+    print("Downloading and extracting...")
+    csv_bytes, member_name = download_csv(link)
+
+    # Name the file by the actual data month, taken from the zip's inner
+    # filename (e.g. 'transport_node_train_202608.csv'), since LTA's
+    # "latest" month can lag the current calendar month by a month or more.
+    # Fall back to the requested/current month if that pattern isn't found.
+    match = re.search(r"(20\d{4})", member_name)
+    label = match.group(1) if match else (args.date or datetime.now().strftime("%Y%m"))
     dest_path = RAW_DATA_DIR / f"pv_train_{label}.csv"
 
-    print(f"Downloading to {dest_path}...")
-    download_csv(link, dest_path)
-
+    dest_path.write_bytes(csv_bytes)
     print(f"Done. Saved {dest_path.stat().st_size:,} bytes to {dest_path}")
 
 
