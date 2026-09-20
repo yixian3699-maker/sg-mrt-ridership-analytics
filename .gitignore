@@ -1,0 +1,21 @@
+# secrets
+.env
+
+# python
+venv/
+__pycache__/
+*.pyc
+
+# data/raw/*.csv IS tracked on purpose: each monthly pull is a small file,
+# and committing them is what turns data/raw/ into a real historical
+# archive once LTA's ~3 month API window rolls past them.
+# data/processed/ is derived and reproducible from data/raw/, so it's
+# ignored to keep regenerated files out of diffs.
+data/processed/*.csv
+data/processed/*.parquet
+!data/processed/.gitkeep
+
+# editor/OS
+.vscode/
+.idea/
+.DS_Store
