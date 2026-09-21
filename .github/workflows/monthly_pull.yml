@@ -26,14 +26,13 @@ jobs:
           LTA_ACCOUNT_KEY: ${{ secrets.LTA_ACCOUNT_KEY }}
         run: python src/ingest.py
 
-      - name: Clean up raw files
+      - name: Clean and validate the raw file
         run: python src/clean.py
 
-      - name: Commit the new raw and cleaned files
+      - name: Commit the new raw file
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/raw/*.csv 
-          git add data/cleaned/*.csv
+          git add data/raw/*.csv
           git diff --staged --quiet || git commit -m "chore: monthly LTA data pull"
           git push
