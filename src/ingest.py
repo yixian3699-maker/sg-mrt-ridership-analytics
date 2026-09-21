@@ -100,11 +100,21 @@ def main() -> None:
 
     RAW_DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"Requesting download link for date={args.date or '(latest)'}...")
-    link = get_download_link(account_key, args.date)
+    try:
+        print(f"Requesting download link for date={args.date or '(latest)'}...")
+        link = get_download_link(account_key, args.date)
+    except requests.exceptions.RequestException as e:
+        print(f"Error requesting download link: {e}",
+            file=sys.stderr)
+        sys.exit(1)
 
-    print("Downloading and extracting...")
-    csv_bytes, member_name = download_csv(link)
+    try:
+        print("Downloading and extracting...")
+        csv_bytes, member_name = download_csv(link)
+    except requests.exceptions.RequestException as e:
+        print(f"Error downloading and extracting: {e}",
+        file=sys.stderr)
+        sys.exit(1)
 
     # Name the file by the actual data month, taken from the zip's inner
     # filename (e.g. 'transport_node_train_202608.csv'), since LTA's
