@@ -9,12 +9,23 @@
 CREATE TABLE IF NOT EXISTS dim_station (
     station_code    TEXT PRIMARY KEY,   -- e.g. 'NS1', 'EW14'
     station_name    TEXT NOT NULL,
-    line            TEXT,               -- e.g. 'North South Line'
     is_interchange  BOOLEAN DEFAULT FALSE,
     planning_area   TEXT,               -- filled in later from OneMap / URA data
     lat             NUMERIC(9, 6),
     lon             NUMERIC(9, 6)
 );
+
+
+CREATE TABLE IF NOT EXISTS station_line (
+    station_code TEXT NOT NULL REFERENCES dim_station(station_code),
+    line         TEXT NOT NULL,
+    PRIMARY KEY (station_code, line)
+);
+
+-- The composite PK above indexes station_code first, so filtering by line
+-- alone (e.g. the heat map's "show only Circle Line") can't use it.
+CREATE INDEX IF NOT EXISTS idx_station_line_line ON station_line(line);
+
 
 CREATE TABLE IF NOT EXISTS dim_date (
     date              DATE PRIMARY KEY,
