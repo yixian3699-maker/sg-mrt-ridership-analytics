@@ -9,8 +9,8 @@ Data pipeline: LTA DataMall → clean → PostgreSQL → SQL analysis → findin
 
 - [x] Repo scaffolded
 - [x] Ingestion working end to end for one month
-- [ ] Data cleaned and loaded into PostgreSQL
-- [ ] First finding written up
+- [x] Data cleaned and loaded into PostgreSQL
+- [x] First finding written up
 
 ## Setup
 
@@ -52,7 +52,12 @@ python src/clean.py
 
 # Load cleaned data into PostgreSQL
 python src/load.py
+
+# Run the analysis queries and generate the headline chart
+python src/analyze.py
 ```
+
+See [reports/finding.md](reports/finding.md) for the write-up.
 
 ## Why a monthly pull matters
 
@@ -73,9 +78,10 @@ sql/queries/       saved analysis queries
 src/ingest.py      pulls data from LTA DataMall
 src/clean.py       cleaning and standardisation
 src/load.py        loads into PostgreSQL
+src/analyze.py     runs analysis queries, generates the headline chart
 notebooks/         exploratory analysis
 dashboard/         Power BI file or dashboard app (later)
-reports/           findings write-up (later)
+reports/           chart + written finding
 ```
 
 ## Data source
