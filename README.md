@@ -12,6 +12,7 @@ Data pipeline: LTA DataMall → clean → PostgreSQL → SQL analysis → findin
 - [x] Data cleaned and loaded into PostgreSQL
 - [x] First finding written up
 - [x] Monthly pull automated (GitHub Actions) with error handling for API failures and CSV format changes
+- [x] Power BI dashboard (interchange comparison, hourly pattern, station map, busiest stations, line slicer)
 
 ## Finding
 
@@ -20,7 +21,9 @@ single-line stations, and 3.3x higher across the full day. See
 [reports/finding.md](reports/finding.md) for the full write-up and chart,
 [reports/resume_bullets.md](reports/resume_bullets.md) for the three resume-angle
 versions of this project, and [reports/prd.md](reports/prd.md) for the PM-angle
-one-page PRD.
+one-page PRD. A Power BI dashboard built on the same data — interchange comparison,
+hourly pattern, station map, busiest stations, and a line filter — is exported to
+[reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
 
 ## Setup
 
@@ -93,8 +96,8 @@ src/clean.py       cleaning and standardisation
 src/load.py        loads into PostgreSQL
 src/analyze.py     runs analysis queries, generates the headline chart
 notebooks/         exploratory analysis
-dashboard/         Power BI file or dashboard app (later)
-reports/           chart, written finding, resume bullets, PM PRD
+dashboard/         Power BI dashboard (.pbix, gitignored — refreshed locally each month)
+reports/           chart, written finding, resume bullets, PM PRD, dashboard PDF snapshot
 ```
 
 ## Data source
