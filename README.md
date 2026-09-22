@@ -18,11 +18,9 @@ Data pipeline: LTA DataMall → clean → PostgreSQL → SQL analysis → findin
 
 Interchange stations see **2.07x higher weekday morning (7-9am) tap-in volume** than
 single-line stations, and 3.3x higher across the full day. See
-[reports/finding.md](reports/finding.md) for the full write-up and chart,
-[reports/resume_bullets.md](reports/resume_bullets.md) for the three resume-angle
-versions of this project, and [reports/prd.md](reports/prd.md) for the PM-angle
-one-page PRD. A Power BI dashboard built on the same data — interchange comparison,
-hourly pattern, station map, busiest stations, and a line filter — is exported to
+[reports/finding.md](reports/finding.md) for the full write-up and chart. A Power BI
+dashboard built on the same data — interchange comparison, hourly pattern, station
+map, busiest stations, and a line filter — is exported to
 [reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
 
 ## Setup
@@ -97,7 +95,7 @@ src/load.py        loads into PostgreSQL
 src/analyze.py     runs analysis queries, generates the headline chart
 notebooks/         exploratory analysis
 dashboard/         Power BI dashboard (.pbix, gitignored — refreshed locally each month)
-reports/           chart, written finding, resume bullets, PM PRD, dashboard PDF snapshot
+reports/           chart, written finding, dashboard PDF snapshot
 ```
 
 ## Data source
