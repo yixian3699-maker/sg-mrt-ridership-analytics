@@ -22,6 +22,7 @@ station, interchange stations are the natural first targets — they carry a dis
 share of both AM and PM peak load relative to their numbers (interchanges are a minority of
 the network's 185 stations).
 
-**Caveat:** this is one month of data (August 2026) from a single line-code-based interchange
-flag (`station_code` containing `/`), not `dim_station.is_interchange` (currently unpopulated).
+**Caveat:** this is one month of data (August 2026), and interchange status comes from
+`dim_station.is_interchange`, which is itself still derived from `station_code` containing `/`
+rather than an independently verified transfer-station list.
 Worth re-running once a few more months have loaded to confirm the pattern holds.
