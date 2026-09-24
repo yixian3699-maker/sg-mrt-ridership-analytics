@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS station_line (
 CREATE INDEX IF NOT EXISTS idx_station_line_line ON station_line(line);
 
 
+-- Not populated yet; 07_station_typology.sql hardcodes August 2026's day
+-- counts until it is.
 CREATE TABLE IF NOT EXISTS dim_date (
     date              DATE PRIMARY KEY,
     year              INT NOT NULL,
@@ -59,8 +61,8 @@ CREATE TABLE IF NOT EXISTS fact_station_volume (
 CREATE INDEX IF NOT EXISTS idx_fsv_station ON fact_station_volume(station_code);
 CREATE INDEX IF NOT EXISTS idx_fsv_month   ON fact_station_volume(year_month);
 
--- Origin-destination volumes. Not populated this week (out of scope for the
--- 1-week MVP) but the table is here so load.py has somewhere to grow into.
+-- Origin-destination volumes. Not populated yet; would replace the net-flow
+-- proxy in 06_directional_flow.sql with actual trip pairs.
 CREATE TABLE IF NOT EXISTS fact_od_volume (
     id                  SERIAL PRIMARY KEY,
     year_month          DATE NOT NULL,
@@ -72,7 +74,7 @@ CREATE TABLE IF NOT EXISTS fact_od_volume (
     UNIQUE (year_month, origin_station, destination_station, day_type)
 );
 
--- Weather, for later (rainfall vs ridership). Not populated this week.
+-- Weather, for later (rainfall vs ridership). Not populated yet.
 CREATE TABLE IF NOT EXISTS fact_weather (
     id                 SERIAL PRIMARY KEY,
     date               DATE NOT NULL REFERENCES dim_date(date),

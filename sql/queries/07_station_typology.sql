@@ -14,8 +14,18 @@ peak_shape AS (
         station_code,
         MAX(total_hourly_volume) AS max_vol,
         MIN(total_hourly_volume) AS min_vol,
-        (MAX(total_hourly_volume) - MIN(total_hourly_volume)) / MIN(total_hourly_volume) AS volume_ratio
+        MAX(total_hourly_volume) / MIN(total_hourly_volume) AS peak_to_lull_ratio
     FROM hourly_weekday_volume
+    GROUP BY station_code
+),
+
+-- LRT only if every line the station serves is LRT, so Bukit Panjang (BP6/DT1)
+-- counts as MRT.
+line_type AS (
+    SELECT
+        station_code,
+        BOOL_AND(line LIKE '%LRT') AS is_lrt
+    FROM station_line
     GROUP BY station_code
 ),
 
@@ -35,11 +45,13 @@ day_type_volume AS (
 SELECT
     s.station_code,
     s.station_name,
-    p.volume_ratio,
+    l.is_lrt,
+    p.peak_to_lull_ratio,
     p.max_vol,
     p.min_vol,
     d.weekend_per_day / d.weekday_per_day AS weekend_to_weekday_ratio
 FROM peak_shape p
 JOIN day_type_volume d ON p.station_code = d.station_code
 JOIN dim_station s ON p.station_code = s.station_code
-ORDER BY p.volume_ratio DESC;
+JOIN line_type l ON p.station_code = l.station_code
+ORDER BY p.peak_to_lull_ratio DESC;

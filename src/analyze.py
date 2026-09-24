@@ -1,12 +1,11 @@
 """
-Runs the Day 3 analysis queries against the database and produces the
-headline chart for the "interchange vs single-line" finding.
+Runs the analysis queries and writes the charts used in reports/finding.md:
 
-Reads sql/queries/04_interchange_vs_single.sql for the summary numbers
-(printed to the console) and sql/queries/05_hourly_by_station_type.sql for
-the hourly breakdown that becomes reports/weekday_hourly_tap_in.png.
+  04 + 05 -> interchange summary (console) and reports/weekday_hourly_tap_in.png
+  06      -> reports/directional_flow_scatter.png (where people live vs work)
+  07      -> reports/station_typology_scatter.png (commuter vs leisure stations)
 
-Run after src/load.py has populated fact_station_volume.
+Run after src/load.py and src/load_station_reference.py.
 """
 
 import os
@@ -15,6 +14,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.ticker import NullFormatter, ScalarFormatter
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 
@@ -63,6 +63,125 @@ def make_chart(engine) -> Path:
     return dest_path
 
 
+def iqr_outlier(series: pd.Series) -> pd.Series:
+    q1, q3 = series.quantile([0.25, 0.75])
+    spread = 1.5 * (q3 - q1)
+    return (series < q1 - spread) | (series > q3 + spread)
+
+
+def make_direction_scatter(engine) -> Path:
+    data = run_query(engine, "06_directional_flow.sql")
+    lrt = run_query(engine, "07_station_typology.sql")[["station_code", "is_lrt"]]
+    data = data.merge(lrt, on="station_code")
+    x, y = "am_flow", "pm_flow"
+
+    fig, ax = plt.subplots(figsize=(10, 8))
+    for is_lrt, label, color in [(False, "MRT", "tab:blue"), (True, "LRT", "tab:orange")]:
+        group = data[data["is_lrt"] == is_lrt]
+        ax.scatter(group[x], group[y], marker="x", color=color, label=label)
+
+    ax.plot([-1, 1], [1, -1], color="grey", linestyle="--", linewidth=1, label="Perfect flip")
+    ax.axhline(0, color="grey", linewidth=0.5)
+    ax.axvline(0, color="grey", linewidth=0.5)
+    corner = {"transform": ax.transAxes, "color": "grey", "fontsize": 9}
+    ax.text(0.52, 0.02, "Arrive AM, leave PM:\nworkplaces", ha="left", va="bottom", **corner)
+    ax.text(0.02, 0.98, "Leave AM, return PM:\nhomes", ha="left", va="top", **corner)
+    ax.text(0.98, 0.98, "Arrive at both peaks:\ndestinations", ha="right", va="top", **corner)
+
+    mrt = data[~data["is_lrt"]]
+    labelled = pd.concat([
+        mrt.nlargest(4, x),
+        mrt.nsmallest(4, x),
+        mrt[mrt["am_pm_imbalance"].abs() > 0.4],
+    ]).drop_duplicates("station_code")
+    # Hand-placed to stop neighbouring labels overlapping on the Aug 2026 data.
+    nudges = {
+        "Buangkok": (-4, 6, "right"),
+        "Hume": (4, -10, "left"),
+        "Shenton Way": (-6, 8, "right"),
+        "Downtown": (-6, -2, "right"),
+        "Labrador Park": (-6, -14, "right"),
+        "Raffles Place": (-4, 4, "right"),
+        "Somerset": (-4, 4, "right"),
+    }
+    for row in labelled.itertuples():
+        dx, dy, align = nudges.get(row.station_name, (4, 4, "left"))
+        ax.annotate(row.station_name, (getattr(row, x), getattr(row, y)),
+                    xytext=(dx, dy), textcoords="offset points", ha=align, fontsize=7)
+
+    ax.set_xlim(-1, 1)
+    ax.set_ylim(-1, 1)
+    fig.suptitle("9 in 10 stations reverse direction between the morning and evening peak",
+                 fontsize=13)
+    ax.set_title("Weekday net flow per station, LTA DataMall, Aug 2026. Labelled: 4 most "
+                 "job-centre, 4 most residential, and MRT stations off the flip line by > 0.4.",
+                 fontsize=9, color="grey")
+    ax.set_xlabel("Morning net flow, 7-10am ((out - in) / (out + in); + = arriving)")
+    ax.set_ylabel("Evening net flow, 5-8pm (+ = arriving)")
+    ax.legend(loc="lower left")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    dest_path = REPORTS_DIR / "directional_flow_scatter.png"
+    fig.savefig(dest_path, dpi=150)
+    plt.close(fig)
+    return dest_path
+
+
+def make_typology_scatter(engine) -> Path:
+    data = run_query(engine, "07_station_typology.sql")
+    x, y = "peak_to_lull_ratio", "weekend_to_weekday_ratio"
+
+    fig, ax = plt.subplots(figsize=(11, 7))
+    for is_lrt, label, color in [(False, "MRT", "tab:blue"), (True, "LRT", "tab:orange")]:
+        group = data[data["is_lrt"] == is_lrt]
+        ax.scatter(group[x], group[y], marker="x", color=color, label=label)
+
+    ax.axhline(1.0, color="grey", linestyle="--", linewidth=1)
+    y_line = ax.get_yaxis_transform()
+    ax.text(0.01, 1.03, "Busier on weekends", transform=y_line, ha="left", va="bottom", color="grey")
+    ax.text(0.01, 0.97, "Busier on weekdays", transform=y_line, ha="left", va="top", color="grey")
+
+    # LRT stations are left unlabelled: their volumes are small enough that
+    # an extreme ratio can come from a few hundred taps.
+    labelled = data[(iqr_outlier(data[x]) | iqr_outlier(data[y])) & ~data["is_lrt"]]
+    # Hand-placed to stop neighbouring labels overlapping on the Aug 2026 data.
+    nudges = {
+        "Little India": (4, -10, "left"),
+        "City Hall": (4, -10, "left"),
+        "Downtown": (4, -10, "left"),
+        "Raffles Place": (-4, 4, "right"),
+        "Kent Ridge": (-4, 4, "right"),
+    }
+    for row in labelled.itertuples():
+        dx, dy, align = nudges.get(row.station_name, (4, 4, "left"))
+        ax.annotate(row.station_name, (getattr(row, x), getattr(row, y)),
+                    xytext=(dx, dy), textcoords="offset points", ha=align, fontsize=7)
+
+    ax.set_xscale("log")
+    ax.set_xticks([2, 3, 4, 6, 8, 10, 15])
+    ax.xaxis.set_major_formatter(ScalarFormatter())
+    ax.xaxis.set_minor_formatter(NullFormatter())
+
+    fig.suptitle("Heartland stations cluster together; the outliers are where people work or play",
+                 fontsize=13)
+    ax.set_title("Weekday vs weekend taps per station, LTA DataMall, Aug 2026. "
+                 "Labelled: MRT stations beyond 1.5x IQR on either axis.",
+                 fontsize=9, color="grey")
+    ax.set_xlabel("Weekday peak hour ÷ quietest hour, 7am-9pm (log scale)")
+    ax.set_ylabel("Weekend ÷ weekday daily traffic (1.0 = equal)")
+    ax.legend(loc="upper left")
+    ax.grid(True, alpha=0.3)
+    fig.tight_layout()
+
+    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
+    dest_path = REPORTS_DIR / "station_typology_scatter.png"
+    fig.savefig(dest_path, dpi=150)
+    plt.close(fig)
+    return dest_path
+
+
 def main() -> None:
     database_url = os.getenv("DATABASE_URL")
     if not database_url:
@@ -72,8 +191,9 @@ def main() -> None:
     engine = create_engine(database_url)
 
     print_summary(engine)
-    chart_path = make_chart(engine)
-    print(f"\nChart saved to {chart_path}")
+    print()
+    for chart in (make_chart, make_direction_scatter, make_typology_scatter):
+        print(f"Chart saved to {chart(engine)}")
 
 
 if __name__ == "__main__":
