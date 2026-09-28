@@ -32,12 +32,12 @@ def run_query(engine, filename: str) -> pd.DataFrame:
 
 
 def latest_month(data: pd.DataFrame) -> pd.DataFrame:
-    # 06 and 07 return one row per station per month; the scatters show one month.
+    # 04-07 now return one row per group per month; charts show the latest one.
     return data[data["year_month"] == data["year_month"].max()]
 
 
 def print_summary(engine) -> None:
-    summary = run_query(engine, "04_interchange_vs_single.sql")
+    summary = latest_month(run_query(engine, "04_interchange_vs_single.sql"))
     interchange = summary[summary["station_type"] == "interchange"].iloc[0]
     single_line = summary[summary["station_type"] == "single_line"].iloc[0]
 
@@ -49,7 +49,7 @@ def print_summary(engine) -> None:
 
 
 def make_chart(engine) -> Path:
-    hourly = run_query(engine, "05_hourly_by_station_type.sql")
+    hourly = latest_month(run_query(engine, "05_hourly_by_station_type.sql"))
     pivoted = hourly.pivot(index="hour", columns="station_type", values="avg_tap_in_volume")
 
     fig, ax = plt.subplots(figsize=(9, 5))

@@ -3,6 +3,7 @@
 -- this shows *where in the day* the interchange/single-line gap comes from
 -- (the AM commute peak), not just the overall average.
 SELECT
+    year_month,
     CASE
         WHEN dim_station.is_interchange THEN 'interchange'
         ELSE 'single_line'
@@ -16,6 +17,7 @@ WHERE
     day_type = 'WEEKDAY'
     AND hour IS NOT NULL
 GROUP BY
+    year_month, 
     station_type,
     hour
 ORDER BY

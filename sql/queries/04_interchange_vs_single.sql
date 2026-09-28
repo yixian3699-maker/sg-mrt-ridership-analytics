@@ -1,4 +1,5 @@
 SELECT
+    year_month,
     CASE
         WHEN dim_station.is_interchange THEN 'interchange'
         ELSE 'single_line'
@@ -11,6 +12,6 @@ FROM
     fact_station_volume
 JOIN dim_station ON fact_station_volume.station_code = dim_station.station_code
 GROUP BY
-    station_type
+    year_month, station_type
 ORDER BY
     station_type;
