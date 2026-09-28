@@ -31,6 +31,11 @@ def run_query(engine, filename: str) -> pd.DataFrame:
         return pd.read_sql(text(sql), conn)
 
 
+def latest_month(data: pd.DataFrame) -> pd.DataFrame:
+    # 06 and 07 return one row per station per month; the scatters show one month.
+    return data[data["year_month"] == data["year_month"].max()]
+
+
 def print_summary(engine) -> None:
     summary = run_query(engine, "04_interchange_vs_single.sql")
     interchange = summary[summary["station_type"] == "interchange"].iloc[0]
@@ -70,9 +75,9 @@ def iqr_outlier(series: pd.Series) -> pd.Series:
 
 
 def make_direction_scatter(engine) -> Path:
-    data = run_query(engine, "06_directional_flow.sql")
-    lrt = run_query(engine, "07_station_typology.sql")[["station_code", "is_lrt"]]
-    data = data.merge(lrt, on="station_code")
+    data = latest_month(run_query(engine, "06_directional_flow.sql"))
+    lrt = run_query(engine, "07_station_typology.sql")[["year_month", "station_code", "is_lrt"]]
+    data = data.merge(lrt, on=["year_month", "station_code"])
     x, y = "am_flow", "pm_flow"
 
     fig, ax = plt.subplots(figsize=(10, 8))
@@ -130,7 +135,7 @@ def make_direction_scatter(engine) -> Path:
 
 
 def make_typology_scatter(engine) -> Path:
-    data = run_query(engine, "07_station_typology.sql")
+    data = latest_month(run_query(engine, "07_station_typology.sql"))
     x, y = "peak_to_lull_ratio", "weekend_to_weekday_ratio"
 
     fig, ax = plt.subplots(figsize=(11, 7))

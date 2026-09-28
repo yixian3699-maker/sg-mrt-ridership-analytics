@@ -9,6 +9,12 @@ names, so the foreign key never blocks a load. Fill in real station
 names/lines/coordinates later, this is only meant to keep the pipeline
 unblocked in week 1.
 
+Also fills dim_date with every calendar day in the months being loaded,
+flagging public holidays from data/reference/PublicHolidaysfor2026.csv.
+LTA only reports monthly totals per day_type, so dim_date is what turns
+those into per-day averages. Exits if a year in the data has no holidays
+listed, rather than silently counting holidays as weekdays.
+
 Run after clean.py.
 """
 
@@ -23,7 +29,9 @@ from sqlalchemy import create_engine, text
 load_dotenv()
 
 PROCESSED_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
+REFERENCE_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "reference"
 CLEANED_FILE = PROCESSED_DATA_DIR / "station_volume_clean.csv"
+PUBLIC_HOLIDAY = REFERENCE_DATA_DIR / "PublicHolidaysfor2026.csv"
 
 UPSERT_STATION_VOLUME = text(
     """
@@ -48,9 +56,23 @@ UPSERT_PLACEHOLDER_STATION = text(
 )
 
 
+UPSERT_DATE = text(
+    """
+    INSERT INTO dim_date
+        (date, year, month, day, day_of_week, is_weekend, is_public_holiday)
+    VALUES
+        (:date, :year, :month, :day, :day_of_week, :is_weekend, :is_public_holiday)
+    ON CONFLICT (date) DO UPDATE SET is_public_holiday = EXCLUDED.is_public_holiday
+    """
+)
+
 def main() -> None:
     if not CLEANED_FILE.exists():
         print(f"{CLEANED_FILE} not found. Run src/clean.py first.", file=sys.stderr)
+        sys.exit(1)
+
+    if not PUBLIC_HOLIDAY.exists():
+        print(f"{PUBLIC_HOLIDAY} not found. It's needed to populate dim_date.", file=sys.stderr)
         sys.exit(1)
 
     database_url = os.getenv("DATABASE_URL")
@@ -61,8 +83,32 @@ def main() -> None:
     df = pd.read_csv(CLEANED_FILE, parse_dates=["year_month"])
     df["hour"] = df["hour"] if "hour" in df.columns else None
 
+    # A year missing from the holiday file would silently count its public
+    # holidays as weekdays, skewing every per-day average. Refuse to load.
+    holidays = pd.read_csv(PUBLIC_HOLIDAY, parse_dates=["date"])
+    missing_years = set(df["year_month"].dt.year) - set(holidays["date"].dt.year)
+    if missing_years:
+        print(
+            f"No public holidays listed for {sorted(missing_years)} in {PUBLIC_HOLIDAY}. "
+            "Add that year's MOM holidays (including observed days) before loading.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     engine = create_engine(database_url)
     station_codes = df["station_code"].dropna().unique()
+
+    # One dim_date row per calendar day covered by the data, so per-day
+    # averages can divide monthly totals by the real day count per day_type.
+    date_range = pd.date_range(df["year_month"].min(), df["year_month"].max() + pd.offsets.MonthEnd(0), freq="D")
+    dates = pd.DataFrame({"date": date_range})
+    dates["year"] = dates["date"].dt.year
+    dates["month"] = dates["date"].dt.month
+    dates["day"] = dates["date"].dt.day
+    dates["day_of_week"] = dates["date"].dt.dayofweek  # 0 = Monday, matches schema
+    dates["is_weekend"] = dates["day_of_week"] >= 5
+    dates["is_public_holiday"] = dates["date"].isin(holidays["date"])
+    dates["date"] = dates["date"].dt.date
 
     with engine.begin() as conn:
         print(f"Ensuring {len(station_codes)} station codes exist in dim_station...")
@@ -73,6 +119,10 @@ def main() -> None:
         records = df.to_dict(orient="records")
         for record in records:
             conn.execute(UPSERT_STATION_VOLUME, record)
+
+        print(f"Upserting {len(dates):,} rows into dim_date...")
+        for record in dates.to_dict(orient="records"):
+            conn.execute(UPSERT_DATE, record)
 
     print("Done.")
 
