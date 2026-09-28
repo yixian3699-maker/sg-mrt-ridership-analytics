@@ -34,6 +34,18 @@ further. A Power BI dashboard of the early views (interchange comparison, hourly
 pattern, station map, busiest stations) is exported to
 [reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
 
+### What's next
+
+June and July 2026 are now loaded alongside August (`fact_station_volume`), with
+`dim_date` populated so per-day averages use the real weekday/weekend+holiday
+count for each month instead of a hardcoded one. The findings above are still
+August-only: extending them to three months means first accounting for a
+mid-July station renumbering (part of the Circle Line Stage 6 opening), then
+checking whether each station keeps its typology group and net-flow direction
+from month to month. Also planned: validating the net-flow proxy against
+independent land-use/population data, and replacing the hand-picked typology
+cut-offs with a clustering approach.
+
 ## Setup
 
 1. **Get an LTA DataMall account key.** Register at
@@ -81,12 +93,20 @@ The workflow also runs `clean.py` to validate the file, without committing its
 output. If LTA changes the CSV format, the job fails in the same month, not the
 next time someone runs the pipeline by hand.
 
+`load.py` also fills `dim_date` with every calendar day covered by the loaded
+months, flagged against `data/reference/PublicHolidaysfor2026.csv` (Singapore
+public holidays, including observed days). LTA's feed only gives monthly totals
+per day_type, so this is what turns those into per-day averages — it exits
+rather than load if a year in the data has no holidays listed, so a missing
+year's holiday data doesn't silently get miscounted as weekdays.
+
 ## Repo layout
 
 ```
 data/raw/            untouched source CSVs, one per month (committed as the archive)
 data/processed/      cleaned, load-ready files (gitignored, regenerated locally)
-data/reference/      LTA station codes (.xls) and station footprints (shapefile)
+data/reference/      LTA station codes (.xls), station footprints (shapefile),
+                       and the SG public-holiday list used to populate dim_date
 sql/schema.sql       star schema: dim_station, station_line, dim_date, fact tables
 sql/queries/         analysis queries, numbered in the order they were written
                        01-03  exploration
