@@ -81,6 +81,20 @@ python src/analyze.py                 # run the queries, write the charts to rep
 LTA only exposes a rolling window of about 3 months, so `--date` only works for
 recent months.
 
+### Tests and data quality
+
+```bash
+pip install -r requirements-dev.txt
+pytest                            # unit tests: cleaning, dim_date/holiday logic, ingest (requests mocked)
+python src/check_quality.py       # after load.py: checks the warehouse, exits non-zero on failure
+```
+
+`pytest` needs no database or network. `check_quality.py` reads `DATABASE_URL` and
+checks that every loaded month has rows, volumes are non-negative, every fact
+station exists in `dim_station`, hours are 0–23, keys are unique and `dim_date`
+covers every day of each loaded month. GitHub Actions runs `pytest` on every push
+and pull request (`.github/workflows/ci.yml`).
+
 ## Why a monthly pull matters
 
 LTA DataMall's Passenger Volume by Train Stations endpoint only serves recent
