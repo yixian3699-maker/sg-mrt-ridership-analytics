@@ -28,7 +28,7 @@ was a part-month for them.
 - **Stability:** the findings hold in every month. **157 of 182 stations (86%)
   keep the same morning direction group all six months**, and no station ever
   moves between residential and job centre. The ones that change group sit near
-  the ±0.3 cut-offs, or follow the school calendar.
+  the ±0.3 cut-offs, or follow an academic calendar (polytechnic or MOE).
 
 ## 1. Direction: where people live and where they work
 
@@ -189,15 +189,34 @@ scale.
 ([`12_direction_change_drilldown.sql`](../sql/queries/12_direction_change_drilldown.sql)).
 All three are inferred from the timing; the tap data can't confirm them.
 
-- **The school calendar.** Dover, Tan Kah Kee and Teck Whye are job centres in
-  most months but drop to mixed in June and September, the months with school
-  holidays. Yio Chu Kang drops in September only, and Tan Kah Kee in November
-  as well. In each case morning tap-ins stay level and the tap-outs fall away. Dover, next to Singapore
-  Polytechnic, gets 164,903 morning tap-outs in July and 52,976 in September.
-  The reverse happens at Stevens and Katong Park: they're residential in June
-  and November and mixed from July to October, when morning arrivals roughly
-  double (at Stevens from 13,344 in June to 26,405 in July, at Katong Park from
-  8,853 to 16,367). The timing matches the school terms.
+- **Academic calendars: two different ones.** In each case below, morning
+  tap-ins stay level and only the morning tap-outs (arrivals) move.
+  - **Polytechnic calendar (low in June and September).** Dover, next to
+    Singapore Polytechnic, gets 164,903 morning tap-outs in July but 68,037 in
+    June and 52,976 in September. That matches SP's calendar: a vacation from
+    6 to 28 June, and the semester break from 5 September to 18 October, which
+    covers all of September and half of October (October: 102,373). Yio Chu
+    Kang, one of the stations serving Nanyang Polytechnic, is lowest in September
+    (151,741 against 243,028 in July); NYP's break ran from 7 September to
+    18 October. MOE's September holiday is only one week (5 to 13 September)
+    and can't explain a drop this large. Teck Whye LRT follows the same
+    June/September pattern (11,467 and 15,624 against about 37,000 to 41,500
+    in other months); it isn't high in November, so it isn't the MOE pattern,
+    but this data doesn't show which institution drives it.
+  - **MOE school calendar (low in June and November).** Tan Kah Kee (next to
+    Hwa Chong Institution and Nanyang Girls' High), Stevens and Katong Park
+    are lowest in June and November, matching MOE's mid-year holidays
+    (30 May to 28 June) and the end of the school year (20 November). Stevens
+    (Downtown Line) goes from 13,344 morning tap-outs in June to 26,405 in July
+    and back to 13,163 in November; Katong Park from 8,853 to 16,367 and back
+    to 9,542; Tan Kah Kee from 23,132 to 62,035 and back to 26,764. This
+    moves Stevens and Katong Park between residential and mixed, and Tan Kah
+    Kee between job centre and mixed.
+
+  Calendars: [SP](https://www.sp.edu.sg/student-services/academic-calendar),
+  [NYP](https://www.nyp.edu.sg/student/study/academic-calendar),
+  [MOE](https://www.moe.gov.sg/news/press-releases/20250730-school-terms-and-holidays-for-2026)
+  (AY2026).
 - **A step change on the Sengkang West LRT in October.** Between September and
   October, morning tap-ins went from 5,253 to 19,570 at Tongkang, from 11,235 to
   27,365 at Layar and from 3,166 to 10,742 at Renjong, and stayed at the new
@@ -273,8 +292,9 @@ than the result. The query and chart are kept in
   show where trips actually start and end.
 - **Transfers are invisible.** Changing lines inside an interchange produces no
   tap, so interchanges only show people entering and leaving the station.
-- **The causes of month-to-month changes are inferred.** School holidays and new
-  housing fit the timing, but nothing in this data confirms them.
+- **The causes of month-to-month changes are inferred.** Published polytechnic
+  and MOE calendars fit the timing closely, and new housing may explain
+  Sengkang West, but tap data can't show who is travelling or why.
 - **New stations.** Keppel, Cantonment and Prince Edward Road have four full
   months, and their weekend share was still falling in November.
 - **LRT stations** are included in all counts, but some have very small volumes

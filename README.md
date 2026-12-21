@@ -2,14 +2,13 @@
 
 [![Monthly LTA data pull](https://github.com/yixian3699-maker/sg-mrt-ridership-analytics/actions/workflows/monthly_pull.yml/badge.svg)](https://github.com/yixian3699-maker/sg-mrt-ridership-analytics/actions/workflows/monthly_pull.yml)
 
-**Stack:** Python (pandas, SQLAlchemy) · PostgreSQL · SQL · GitHub Actions · Power BI
+**Stack:** Python (pandas, SQLAlchemy, matplotlib) · PostgreSQL · SQL · Docker · pytest · GitHub Actions
 
 **Question:** what can station-level turnstile data show about where Singapore lives,
 works and plays?
 
 Pipeline: LTA DataMall → Python ingest and clean → PostgreSQL star schema → SQL
-analysis → charts and write-up, with a monthly GitHub Actions pull and a Power BI
-dashboard.
+analysis → charts and write-up, with a monthly GitHub Actions pull.
 
 ## Findings (June–November 2026, 185 stations)
 
@@ -33,7 +32,7 @@ dashboard.
   every month (86%) keep the same morning direction group for all six months,
   and 163 (90%) keep the same typology group. No station ever moves between
   residential and job centre. Most changes are stations sitting on a cut-off;
-  the larger ones follow the school calendar (Dover, Stevens) or a step change
+  the larger ones follow polytechnic or MOE calendars (Dover, Stevens) or a step change
   on the Sengkang West LRT in October.
 
 ![Range of morning net flow per station across six months](reports/net_flow_stability.png)
@@ -46,10 +45,7 @@ Full write-up, method and caveats: **[reports/finding.md](reports/finding.md)**.
 
 This started from a simpler result: interchange stations carry about 2× the
 morning tap-ins of single-line stations (2.03–2.08× in every month). That's
-true but obvious, so the analysis went further. A Power BI dashboard of the
-early views (interchange comparison, hourly pattern, station map, busiest
-stations) is exported to
-[reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
+true but obvious, so the analysis went further.
 
 ### So what?
 
@@ -65,10 +61,11 @@ stations) is exported to
   like this stands out and can prompt a feeder service review. A corridor screen
   for off-peak travel incentives, which flags shifts like this instead of
   silently re-ranking on them, is proposed in **[reports/prd.md](reports/prd.md)**.
-- **Planners of services near schools.** Dover's morning tap-outs fall from
-  164,903 in July to 52,976 in September, and morning arrivals at Stevens
-  roughly double in term time. If MOE term dates confirm the link, peak
-  capacity at these stations could follow the school calendar instead of a
+- **Planners of services near schools and polytechnics.** Dover's morning
+  tap-outs fall from 164,903 in July to 52,976 in September, during Singapore
+  Polytechnic's semester break, while Stevens' double between June and July,
+  when MOE's mid-year holidays end. Each station follows its own institution's
+  calendar, so peak capacity there could follow that calendar instead of one
   fixed weekday timetable.
 - **Retail and property site selection.** Little India, Farrer Park and Jalan
   Besar are weekend-heavy (1.2–1.3×) with flat weekday traffic (peak-to-lull
@@ -82,7 +79,8 @@ stations) is exported to
   from stations sitting right on ±0.3, 0.5× or 1.0×. A clustering approach, or
   reporting each station's position rather than its group, would be steadier.
 - **Validate the net-flow proxy** against independent land-use and population
-  data, and test the school-calendar explanation against MOE term dates.
+  data, and check the academic-calendar explanation against a second year
+  of calendars once the archive covers one.
 - **Find out what changed on the Sengkang West LRT in October 2026**, when
   morning tap-ins at Tongkang nearly quadrupled.
 - **Add the three new Circle Line stations** (Keppel, Cantonment, Prince Edward
@@ -191,8 +189,7 @@ src/load_station_reference.py   station names, lines and coordinates
 src/analyze.py       runs the queries and writes the charts
 src/run_pipeline.py  runs clean -> load -> reference -> analyze in one command
 docker-compose.yml   local Postgres 16 that applies sql/schema.sql on first start
-dashboard/           Power BI working file (.pbix, gitignored)
-reports/             write-up, charts, dashboard PDF snapshot
+reports/             write-up and charts
 reports/prd.md       one-page product proposal: corridor screening for off-peak travel incentives
 ```
 
@@ -201,3 +198,9 @@ reports/prd.md       one-page product proposal: corridor screening for off-peak 
 Land Transport Authority, DataMall: Passenger Volume by Train Stations, Train
 Station Codes and Chinese Names, and Train Station (shapefile).
 https://datamall.lta.gov.sg/content/datamall/en/dynamic-data.html
+
+Used under the [Singapore Open Data Licence v1.0](https://data.gov.sg/open-data-licence),
+which LTA's [DataMall API terms](https://datamall.lta.gov.sg/content/datamall/en/api-terms-of-service.html)
+apply to its datasets. The ridership data is aggregated by station, hour and
+day type, so it contains no personal or card-level data; neither does
+anything this project derives from it.

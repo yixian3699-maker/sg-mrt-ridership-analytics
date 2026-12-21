@@ -21,8 +21,7 @@ data/processed/*.parquet
 .idea/
 .DS_Store
 
-# Power BI working file: binary, refreshed locally each month. Only the
-# exported PDF (reports/) is committed for the portfolio-facing snapshot.
-dashboard/*.pbix
-!dashboard/.gitkeep
 
+
+# Local BI working files (not part of the repo)
+*.pbix

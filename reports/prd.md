@@ -60,7 +60,7 @@ Station taps cannot show which of these is more crowded on board. That needs lin
 
 ## 6. Proposed solution
 
-A monthly corridor view, refreshed by the existing pipeline (monthly LTA DataMall pull, PostgreSQL, Power BI).
+A monthly corridor view, refreshed by the existing pipeline (monthly LTA DataMall pull, PostgreSQL, Python charts).
 
 - **As a** planning officer, **I want** each corridor's residential share and morning tap-in volume in one table **so that** I can shortlist corridors quickly.
 - **As a** planning officer, **I want** to see whether a corridor stays residential across months **so that** I do not act on one unusual month.
