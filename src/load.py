@@ -68,6 +68,31 @@ UPSERT_DATE = text(
     """
 )
 
+def load_holidays(files: list[Path]) -> pd.DataFrame:
+    """Read and stack the per-year public holiday files (columns: date, day, holiday)."""
+    return pd.concat([pd.read_csv(f, parse_dates=["date"]) for f in files], ignore_index=True)
+
+
+def find_missing_holiday_years(df: pd.DataFrame, holidays: pd.DataFrame) -> list[int]:
+    """Years present in the volume data that have no public holidays listed."""
+    return sorted(int(y) for y in set(df["year_month"].dt.year) - set(holidays["date"].dt.year))
+
+
+def build_dim_date(df: pd.DataFrame, holidays: pd.DataFrame) -> pd.DataFrame:
+    """One dim_date row per calendar day covered by the data, so per-day
+    averages can divide monthly totals by the real day count per day_type."""
+    date_range = pd.date_range(df["year_month"].min(), df["year_month"].max() + pd.offsets.MonthEnd(0), freq="D")
+    dates = pd.DataFrame({"date": date_range})
+    dates["year"] = dates["date"].dt.year
+    dates["month"] = dates["date"].dt.month
+    dates["day"] = dates["date"].dt.day
+    dates["day_of_week"] = dates["date"].dt.dayofweek  # 0 = Monday, matches schema
+    dates["is_weekend"] = dates["day_of_week"] >= 5
+    dates["is_public_holiday"] = dates["date"].isin(holidays["date"])
+    dates["date"] = dates["date"].dt.date
+    return dates
+
+
 def main() -> None:
     if not CLEANED_FILE.exists():
         print(f"{CLEANED_FILE} not found. Run src/clean.py first.", file=sys.stderr)
@@ -87,13 +112,11 @@ def main() -> None:
 
     # A year missing from the holiday file would silently count its public
     # holidays as weekdays, skewing every per-day average. Refuse to load.
-    holidays = pd.concat(
-        [pd.read_csv(f, parse_dates=["date"]) for f in PUBLIC_HOLIDAY_FILES], ignore_index=True
-    )
-    missing_years = set(df["year_month"].dt.year) - set(holidays["date"].dt.year)
+    holidays = load_holidays(PUBLIC_HOLIDAY_FILES)
+    missing_years = find_missing_holiday_years(df, holidays)
     if missing_years:
         print(
-            f"No public holidays listed for {sorted(missing_years)} in {REFERENCE_DATA_DIR}. "
+            f"No public holidays listed for {missing_years} in {REFERENCE_DATA_DIR}. "
             "Add PublicHolidaysfor<year>.csv from MOM (including observed days) before loading.",
             file=sys.stderr,
         )
@@ -102,17 +125,7 @@ def main() -> None:
     engine = create_engine(database_url)
     station_codes = df["station_code"].dropna().unique()
 
-    # One dim_date row per calendar day covered by the data, so per-day
-    # averages can divide monthly totals by the real day count per day_type.
-    date_range = pd.date_range(df["year_month"].min(), df["year_month"].max() + pd.offsets.MonthEnd(0), freq="D")
-    dates = pd.DataFrame({"date": date_range})
-    dates["year"] = dates["date"].dt.year
-    dates["month"] = dates["date"].dt.month
-    dates["day"] = dates["date"].dt.day
-    dates["day_of_week"] = dates["date"].dt.dayofweek  # 0 = Monday, matches schema
-    dates["is_weekend"] = dates["day_of_week"] >= 5
-    dates["is_public_holiday"] = dates["date"].isin(holidays["date"])
-    dates["date"] = dates["date"].dt.date
+    dates = build_dim_date(df, holidays)
 
     with engine.begin() as conn:
         print(f"Ensuring {len(station_codes)} station codes exist in dim_station...")
