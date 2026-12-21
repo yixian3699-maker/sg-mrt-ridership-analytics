@@ -7,7 +7,7 @@ Pipeline: LTA DataMall → Python ingest and clean → PostgreSQL star schema �
 analysis → charts and write-up, with a monthly GitHub Actions pull and a Power BI
 dashboard.
 
-## Findings (August 2026, 185 stations)
+## Findings (June–November 2026, 185 stations)
 
 ![Morning vs evening net flow per station](reports/directional_flow_scatter.png)
 
@@ -18,33 +18,47 @@ dashboard.
   confirms the measure tracks commuting.
 - **The outliers fall into three groups.** Most residential stations have
   similar weekday and weekend patterns. The outliers are the CBD and business
-  parks (weekend traffic only 0.2–0.3× weekday), the Tuas industrial stretch
-  (rush hour 12–15× the midday lull, with weekend traffic still at 0.6–0.9×),
-  and leisure destinations (Stadium is 2.9× busier on weekends).
+  parks (weekend traffic only 0.18–0.29× weekday), the Tuas industrial stretch
+  (rush hour 12–14× the midday lull, with weekend traffic still at 0.57–0.84×),
+  and leisure destinations (Stadium is 2.2× busier on weekends).
 - **The morning direction alone doesn't say what kind of place a station is.** Among
-  the 52 stations people arrive at in the morning, 16 are quiet on weekends
-  (offices) and 15 are busier on weekends (Orchard, Stadium, Gardens by the Bay).
+  the 49 stations people arrive at in the morning, 13 are quiet on weekends
+  (offices) and 14 are busier on weekends (Orchard, Stadium, Gardens by the Bay).
   Only the weekend measure separates them.
+- **The findings hold month to month.** 157 of the 182 stations with data in
+  every month (86%) keep the same morning direction group for all six months,
+  and 163 (90%) keep the same typology group. No station ever moves between
+  residential and job centre. Most changes are stations sitting on a cut-off;
+  the larger ones follow the school calendar (Dover, Stevens) or a step change
+  on the Sengkang West LRT in October.
+
+![Range of morning net flow per station across six months](reports/net_flow_stability.png)
+
+Values are each station's average over the six months. Two stations, Bayfront
+and Marina Bay, changed station code mid-July 2026 when Circle Line Stage 6
+opened; a mapping table merges their old and new codes so every month lines up.
 
 Full write-up, method and caveats: **[reports/finding.md](reports/finding.md)**.
 
-This started from a simpler result: interchange stations carry 2.07× the morning
-tap-ins of single-line stations. That's true but obvious, so the analysis went
-further. A Power BI dashboard of the early views (interchange comparison, hourly
-pattern, station map, busiest stations) is exported to
+This started from a simpler result: interchange stations carry about 2× the
+morning tap-ins of single-line stations (2.03–2.08× in every month). That's
+true but obvious, so the analysis went further. A Power BI dashboard of the
+early views (interchange comparison, hourly pattern, station map, busiest
+stations) is exported to
 [reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
 
 ### What's next
 
-June and July 2026 are now loaded alongside August (`fact_station_volume`), with
-`dim_date` populated so per-day averages use the real weekday/weekend+holiday
-count for each month instead of a hardcoded one. The findings above are still
-August-only: extending them to three months means first accounting for a
-mid-July station renumbering (part of the Circle Line Stage 6 opening), then
-checking whether each station keeps its typology group and net-flow direction
-from month to month. Also planned: validating the net-flow proxy against
-independent land-use/population data, and replacing the hand-picked typology
-cut-offs with a clustering approach.
+- **Replace the hand-picked cut-offs.** Most month-to-month group changes come
+  from stations sitting right on ±0.3, 0.5× or 1.0×. A clustering approach, or
+  reporting each station's position rather than its group, would be steadier.
+- **Validate the net-flow proxy** against independent land-use and population
+  data, and test the school-calendar explanation against MOE term dates.
+- **Find out what changed on the Sengkang West LRT in October 2026**, when
+  morning tap-ins at Tongkang nearly quadrupled.
+- **Add the three new Circle Line stations** (Keppel, Cantonment, Prince Edward
+  Road) to the stability check once they have six full months, and extend it to
+  a full year as the monthly pull adds data.
 
 ## Setup
 
@@ -107,12 +121,18 @@ data/raw/            untouched source CSVs, one per month (committed as the arch
 data/processed/      cleaned, load-ready files (gitignored, regenerated locally)
 data/reference/      LTA station codes (.xls), station footprints (shapefile),
                        and the SG public-holiday list used to populate dim_date
-sql/schema.sql       star schema: dim_station, station_line, dim_date, fact tables
+sql/schema.sql       star schema: dim_station, station_line, dim_date, fact tables,
+                       station_code_alias (retired -> current station codes)
+sql/views.sql        station_volume (ridership under current codes) and
+                       station_month_profile (both measures per station per month)
 sql/queries/         analysis queries, numbered in the order they were written
                        01-03  exploration
                        04-05  interchange vs single-line
                        06     morning/evening directional flow
                        07     station typology (peakiness, weekend share)
+                       08-10  month-by-month summary, stability, correlations
+                       11     six-month average per station (used by the charts)
+                       12     month-by-month detail for stations that changed group
 src/ingest.py        pulls data from LTA DataMall
 src/clean.py         cleaning and validation
 src/load.py          loads ridership into PostgreSQL
