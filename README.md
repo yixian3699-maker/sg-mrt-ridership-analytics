@@ -59,7 +59,7 @@ stations) is exported to
   11,235 → 27,365) and stayed there in November. Morning net flow otherwise
   barely moves (consecutive-month correlation 0.986–0.998), so a sustained jump
   like this stands out and can prompt a feeder service review. A monthly alert
-  that catches it is proposed in **[reports/prd.md](reports/prd.md)**.
+  that catches it is proposed in **[reports/prd_station_shift_alert.md](reports/prd_station_shift_alert.md)**.
 - **Planners of services near schools.** Dover's morning tap-outs fall from
   164,903 in July to 52,976 in September, and morning arrivals at Stevens
   roughly double in term time. If MOE term dates confirm the link, peak
@@ -164,7 +164,7 @@ src/load_station_reference.py   station names, lines and coordinates
 src/analyze.py       runs the queries and writes the charts
 dashboard/           Power BI working file (.pbix, gitignored)
 reports/             write-up, charts, dashboard PDF snapshot
-reports/prd.md       one-page product proposal: a monthly station-shift alert
+reports/prd_station_shift_alert.md  one-page product proposal: a monthly station-shift alert
 ```
 
 ## Data source
