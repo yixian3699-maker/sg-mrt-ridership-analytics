@@ -46,40 +46,44 @@ from month to month. Also planned: validating the net-flow proxy against
 independent land-use/population data, and replacing the hand-picked typology
 cut-offs with a clustering approach.
 
-## Setup
+## Quickstart
 
-1. **Get an LTA DataMall account key.** Register at
-   https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html. It's free,
-   and the key arrives by email.
-
-2. **Install dependencies**
-   ```bash
-   python -m venv venv
-   source venv/bin/activate   # or venv\Scripts\activate on Windows
-   pip install -r requirements.txt
-   ```
-
-3. **Set up PostgreSQL**
-   ```bash
-   createdb mrt_ridership
-   psql mrt_ridership -f sql/schema.sql
-   ```
-
-4. **Configure environment variables.** Copy `.env.example` to `.env` and fill in
-   your LTA account key and database URL.
-
-## Usage
+Needs Docker and Python 3.10+. The raw monthly CSVs are committed, so no LTA key is
+needed to reproduce the analysis.
 
 ```bash
-python src/ingest.py                  # pull the latest month (or --date 202608 for a specific one)
+docker compose up -d                  # Postgres 16; applies sql/schema.sql on first start
+cp .env.example .env                  # Windows: copy .env.example .env
+python -m venv venv
+source venv/bin/activate              # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python src/run_pipeline.py            # clean -> load -> station reference -> analyze
+```
+
+Charts are written to `reports/`. `python src/run_pipeline.py --dry-run` prints the
+steps without running them. The default `.env.example` already matches the compose
+database. To reset it from scratch, run `docker compose down -v`.
+
+**Pulling fresh data (optional).** Get a free LTA DataMall account key at
+https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html (it arrives by
+email), put it in `.env` as `LTA_ACCOUNT_KEY`, then run
+`python src/run_pipeline.py --ingest` (add `--date 202611` for a specific month).
+LTA only exposes a rolling window of about 3 months, so `--date` only works for
+recent months.
+
+### Manual setup (without Docker)
+
+Use your own PostgreSQL, set `DATABASE_URL` in `.env`, then:
+
+```bash
+createdb mrt_ridership
+psql mrt_ridership -f sql/schema.sql
+python src/ingest.py                  # optional, needs LTA_ACCOUNT_KEY (--date 202608 for a specific month)
 python src/clean.py                   # clean the raw CSV(s) in data/raw/
 python src/load.py                    # load into fact_station_volume
 python src/load_station_reference.py  # station names, lines, coordinates -> dim_station, station_line
 python src/analyze.py                 # run the queries, write the charts to reports/
 ```
-
-LTA only exposes a rolling window of about 3 months, so `--date` only works for
-recent months.
 
 ## Why a monthly pull matters
 
@@ -118,6 +122,8 @@ src/clean.py         cleaning and validation
 src/load.py          loads ridership into PostgreSQL
 src/load_station_reference.py   station names, lines and coordinates
 src/analyze.py       runs the queries and writes the charts
+src/run_pipeline.py  runs clean -> load -> reference -> analyze in one command
+docker-compose.yml   local Postgres 16 that applies sql/schema.sql on first start
 dashboard/           Power BI working file (.pbix, gitignored)
 reports/             write-up, charts, dashboard PDF snapshot
 ```
