@@ -1,5 +1,9 @@
 # Singapore MRT Ridership Analytics
 
+[![Monthly LTA data pull](https://github.com/yixian3699-maker/sg-mrt-ridership-analytics/actions/workflows/monthly_pull.yml/badge.svg)](https://github.com/yixian3699-maker/sg-mrt-ridership-analytics/actions/workflows/monthly_pull.yml)
+
+**Stack:** Python (pandas, SQLAlchemy) · PostgreSQL · SQL · GitHub Actions · Power BI
+
 **Question:** what can station-level turnstile data show about where Singapore lives,
 works and plays?
 

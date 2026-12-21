@@ -3,11 +3,12 @@ Loads data/processed/station_volume_clean.csv into the fact_station_volume
 table in PostgreSQL. Upserts on the (year_month, station_code, day_type,
 hour) unique key, so re-running this after a fresh clean.py is safe.
 
-Also does a lightweight upsert into dim_station for any station codes
-that show up in the data but aren't in dim_station yet, with placeholder
-names, so the foreign key never blocks a load. Fill in real station
-names/lines/coordinates later, this is only meant to keep the pipeline
-unblocked in week 1.
+Also inserts a placeholder row (station_name = station_code) into dim_station
+for any station code in the data that doesn't have one yet. Existing rows
+are left alone. This is a safety net: it keeps the foreign key from blocking
+a load if LTA adds a new station before the reference data is refreshed.
+Real names, lines and coordinates come from load_station_reference.py, which
+overwrites the placeholders.
 
 Also fills dim_date with every calendar day in the months being loaded,
 flagging public holidays from data/reference/PublicHolidaysfor<year>.csv

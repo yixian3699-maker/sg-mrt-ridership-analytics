@@ -14,7 +14,8 @@ downloaded into data/reference/):
 Neither file carries coordinates and codes together, so this script stitches
 them: the xls maps code -> name, and the shapefile maps name -> location.
 
-Run after src/load.py, since dim_station rows must exist before this updates them.
+Run after src/load.py. This script reads the station codes from
+fact_station_volume, so that table must already be populated.
 """
 
 import os
