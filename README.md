@@ -62,8 +62,9 @@ stations) is exported to
   LRT jumped between September and October (Tongkang 5,253 → 19,570, Layar
   11,235 → 27,365) and stayed there in November. Morning net flow otherwise
   barely moves (consecutive-month correlation 0.986–0.998), so a sustained jump
-  like this stands out and can prompt a feeder service review. A monthly alert
-  that catches it is proposed in **[reports/prd_station_shift_alert.md](reports/prd_station_shift_alert.md)**.
+  like this stands out and can prompt a feeder service review. A corridor screen
+  for off-peak travel incentives, which flags shifts like this instead of
+  silently re-ranking on them, is proposed in **[reports/prd.md](reports/prd.md)**.
 - **Planners of services near schools.** Dover's morning tap-outs fall from
   164,903 in July to 52,976 in September, and morning arrivals at Stevens
   roughly double in term time. If MOE term dates confirm the link, peak
@@ -192,7 +193,7 @@ src/run_pipeline.py  runs clean -> load -> reference -> analyze in one command
 docker-compose.yml   local Postgres 16 that applies sql/schema.sql on first start
 dashboard/           Power BI working file (.pbix, gitignored)
 reports/             write-up, charts, dashboard PDF snapshot
-reports/prd_station_shift_alert.md  one-page product proposal: a monthly station-shift alert
+reports/prd.md       one-page product proposal: corridor screening for off-peak travel incentives
 ```
 
 ## Data source
