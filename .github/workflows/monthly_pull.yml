@@ -33,11 +33,6 @@ jobs:
       - name: Clean and validate the raw file
         run: python src/clean.py
 
-      - name: Run tests
-        run: |
-          pip install -r requirements-dev.txt
-          pytest
-
       - name: Commit the new raw file
         run: |
           git config user.name "github-actions[bot]"

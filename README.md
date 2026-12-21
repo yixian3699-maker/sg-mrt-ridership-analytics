@@ -103,6 +103,10 @@ python src/load_station_reference.py  # station names, lines, coordinates -> dim
 python src/analyze.py                 # run the queries, write the charts to reports/
 ```
 
+If your database was created from an older `schema.sql`, run it again before
+`analyze.py`. Every statement is `CREATE ... IF NOT EXISTS`, so this only adds the
+new `station_code_alias` table. `analyze.py` applies `sql/views.sql` itself.
+
 ### Tests and data quality
 
 ```bash
