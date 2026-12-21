@@ -1,0 +1,24 @@
+# Local PostgreSQL for the pipeline. `docker compose up -d` creates the
+# mrt_ridership database and applies sql/schema.sql on first start only
+# (to re-apply it after a schema change: `docker compose down -v`).
+services:
+  db:
+    image: postgres:16
+    container_name: mrt_ridership_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: mrt_ridership
+    ports:
+      - "5432:5432"
+    volumes:
+      - mrt_pgdata:/var/lib/postgresql/data
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d mrt_ridership"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mrt_pgdata:
