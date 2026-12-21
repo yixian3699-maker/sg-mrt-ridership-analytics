@@ -6,7 +6,7 @@ WITH hourly_weekday_volume AS (
         station_code,
         hour,
         SUM(tap_in_volume + tap_out_volume) AS total_hourly_volume
-    FROM fact_station_volume
+    FROM station_volume
     WHERE day_type = 'WEEKDAY'
       AND hour BETWEEN 7 AND 20
     GROUP BY year_month, station_code, hour
@@ -52,7 +52,7 @@ per_day_volume AS (
         f.station_code,
         f.day_type,
         SUM(f.tap_in_volume + f.tap_out_volume) / c.n_days AS volume_per_day
-    FROM fact_station_volume f
+    FROM station_volume f
     JOIN day_counts c ON f.year_month = c.year_month AND f.day_type = c.day_type
     GROUP BY f.year_month, f.station_code, f.day_type, c.n_days
 ),

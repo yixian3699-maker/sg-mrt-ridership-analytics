@@ -27,8 +27,8 @@ CREATE TABLE IF NOT EXISTS station_line (
 CREATE INDEX IF NOT EXISTS idx_station_line_line ON station_line(line);
 
 
--- Not populated yet; 07_station_typology.sql hardcodes August 2026's day
--- counts until it is.
+-- One row per calendar day in the loaded months, filled by src/load.py with
+-- public holidays flagged; turns monthly totals into per-day averages.
 CREATE TABLE IF NOT EXISTS dim_date (
     date              DATE PRIMARY KEY,
     year              INT NOT NULL,
@@ -84,3 +84,27 @@ CREATE TABLE IF NOT EXISTS fact_weather (
     humidity_pct       NUMERIC(4, 1),
     UNIQUE (date, weather_station_id)
 );
+
+-- ============================================================
+-- Station renumbering
+-- ============================================================
+
+-- LTA reports volume under whatever code a station had that month. When
+-- Circle Line Stage 6 opened on 12 Jul 2026, the Circle Line Extension
+-- (CE) was folded into the Circle Line: Bayfront went from CE1/DT16 to
+-- CC34/DT16 and Marina Bay from NS27/CE2/TE20 to NS27/CC33/TE20. June
+-- uses the old codes, Aug onwards the new ones, and July has both (each
+-- covering part of the month). This maps retired codes to current ones.
+CREATE TABLE IF NOT EXISTS station_code_alias (
+    old_code     TEXT PRIMARY KEY,
+    current_code TEXT NOT NULL,
+    changed_on   DATE NOT NULL,
+    note         TEXT
+);
+
+INSERT INTO station_code_alias (old_code, current_code, changed_on, note) VALUES
+    ('CE1/DT16',      'CC34/DT16',      '2026-07-12', 'Bayfront: CE1 renumbered CC34 at CCL6 opening'),
+    ('NS27/CE2/TE20', 'NS27/CC33/TE20', '2026-07-12', 'Marina Bay: CE2 renumbered CC33 at CCL6 opening')
+ON CONFLICT (old_code) DO NOTHING;
+
+-- Analysis views that read through this mapping live in sql/views.sql.

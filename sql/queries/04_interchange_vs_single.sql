@@ -9,8 +9,8 @@ SELECT
         WHERE day_type = 'WEEKDAY' AND hour BETWEEN 7 AND 9
     ) AS avg_weekday_morning_tap_in
 FROM
-    fact_station_volume
-JOIN dim_station ON fact_station_volume.station_code = dim_station.station_code
+    station_volume
+JOIN dim_station ON station_volume.station_code = dim_station.station_code
 GROUP BY
     year_month, station_type
 ORDER BY
