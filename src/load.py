@@ -10,7 +10,8 @@ names/lines/coordinates later, this is only meant to keep the pipeline
 unblocked in week 1.
 
 Also fills dim_date with every calendar day in the months being loaded,
-flagging public holidays from data/reference/PublicHolidaysfor2026.csv.
+flagging public holidays from data/reference/PublicHolidaysfor<year>.csv
+(one file per year).
 LTA only reports monthly totals per day_type, so dim_date is what turns
 those into per-day averages. Exits if a year in the data has no holidays
 listed, rather than silently counting holidays as weekdays.
@@ -31,7 +32,7 @@ load_dotenv()
 PROCESSED_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "processed"
 REFERENCE_DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "reference"
 CLEANED_FILE = PROCESSED_DATA_DIR / "station_volume_clean.csv"
-PUBLIC_HOLIDAY = REFERENCE_DATA_DIR / "PublicHolidaysfor2026.csv"
+PUBLIC_HOLIDAY_FILES = sorted(REFERENCE_DATA_DIR.glob("PublicHolidaysfor*.csv"))
 
 UPSERT_STATION_VOLUME = text(
     """
@@ -71,8 +72,8 @@ def main() -> None:
         print(f"{CLEANED_FILE} not found. Run src/clean.py first.", file=sys.stderr)
         sys.exit(1)
 
-    if not PUBLIC_HOLIDAY.exists():
-        print(f"{PUBLIC_HOLIDAY} not found. It's needed to populate dim_date.", file=sys.stderr)
+    if not PUBLIC_HOLIDAY_FILES:
+        print(f"No PublicHolidaysfor<year>.csv in {REFERENCE_DATA_DIR}. Needed to populate dim_date.", file=sys.stderr)
         sys.exit(1)
 
     database_url = os.getenv("DATABASE_URL")
@@ -85,12 +86,14 @@ def main() -> None:
 
     # A year missing from the holiday file would silently count its public
     # holidays as weekdays, skewing every per-day average. Refuse to load.
-    holidays = pd.read_csv(PUBLIC_HOLIDAY, parse_dates=["date"])
+    holidays = pd.concat(
+        [pd.read_csv(f, parse_dates=["date"]) for f in PUBLIC_HOLIDAY_FILES], ignore_index=True
+    )
     missing_years = set(df["year_month"].dt.year) - set(holidays["date"].dt.year)
     if missing_years:
         print(
-            f"No public holidays listed for {sorted(missing_years)} in {PUBLIC_HOLIDAY}. "
-            "Add that year's MOM holidays (including observed days) before loading.",
+            f"No public holidays listed for {sorted(missing_years)} in {REFERENCE_DATA_DIR}. "
+            "Add PublicHolidaysfor<year>.csv from MOM (including observed days) before loading.",
             file=sys.stderr,
         )
         sys.exit(1)

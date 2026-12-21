@@ -94,7 +94,7 @@ output. If LTA changes the CSV format, the job fails in the same month, not the
 next time someone runs the pipeline by hand.
 
 `load.py` also fills `dim_date` with every calendar day covered by the loaded
-months, flagged against `data/reference/PublicHolidaysfor2026.csv` (Singapore
+months, flagged against `data/reference/PublicHolidaysfor<year>.csv` (Singapore
 public holidays, including observed days). LTA's feed only gives monthly totals
 per day_type, so this is what turns those into per-day averages — it exits
 rather than load if a year in the data has no holidays listed, so a missing
