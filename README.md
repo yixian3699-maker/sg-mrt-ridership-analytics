@@ -51,6 +51,30 @@ early views (interchange comparison, hourly pattern, station map, busiest
 stations) is exported to
 [reports/mrt_ridership_analysis.pdf](reports/mrt_ridership_analysis.pdf).
 
+### So what?
+
+- **Rail capacity planners (LTA, SMRT, SBS Transit).** Orchard and Raffles Place
+  both take in people in the morning, but Orchard's weekend traffic is 1.17×
+  weekday and the CBD's is 0.18–0.29×. The morning direction alone would plan
+  them the same way: workplaces need weekday peak capacity, destinations need
+  weekend and event capacity.
+- **Feeder bus and LRT service planners.** Morning tap-ins on the Sengkang West
+  LRT jumped between September and October (Tongkang 5,253 → 19,570, Layar
+  11,235 → 27,365) and stayed there in November. Morning net flow otherwise
+  barely moves (consecutive-month correlation 0.986–0.998), so a sustained jump
+  like this stands out and can prompt a feeder service review. A monthly alert
+  that catches it is proposed in **[reports/prd_station_shift_alert.md](reports/prd_station_shift_alert.md)**.
+- **Planners of services near schools.** Dover's morning tap-outs fall from
+  164,903 in July to 52,976 in September, and morning arrivals at Stevens
+  roughly double in term time. If MOE term dates confirm the link, peak
+  capacity at these stations could follow the school calendar instead of a
+  fixed weekday timetable.
+- **Retail and property site selection.** Little India, Farrer Park and Jalan
+  Besar are weekend-heavy (1.2–1.3×) with flat weekday traffic (peak-to-lull
+  2.5–2.8), unlike the CBD, whose weekend traffic is under a third of weekday.
+  That points all-day, seven-day retail toward the former and weekday-only
+  trade toward the latter.
+
 ### What's next
 
 - **Replace the hand-picked cut-offs.** Most month-to-month group changes come
@@ -168,6 +192,7 @@ src/run_pipeline.py  runs clean -> load -> reference -> analyze in one command
 docker-compose.yml   local Postgres 16 that applies sql/schema.sql on first start
 dashboard/           Power BI working file (.pbix, gitignored)
 reports/             write-up, charts, dashboard PDF snapshot
+reports/prd_station_shift_alert.md  one-page product proposal: a monthly station-shift alert
 ```
 
 ## Data source
