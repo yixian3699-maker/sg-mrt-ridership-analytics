@@ -11,8 +11,8 @@ SELECT
     hour,
     AVG(tap_in_volume) AS avg_tap_in_volume
 FROM
-    fact_station_volume
-JOIN dim_station ON fact_station_volume.station_code = dim_station.station_code
+    station_volume
+JOIN dim_station ON station_volume.station_code = dim_station.station_code
 WHERE
     day_type = 'WEEKDAY'
     AND hour IS NOT NULL

@@ -16,7 +16,7 @@ WITH flows AS (
         (SUM(tap_out_volume) FILTER (WHERE hour BETWEEN 17 AND 19)
             - SUM(tap_in_volume) FILTER (WHERE hour BETWEEN 17 AND 19))
             / SUM(tap_out_volume + tap_in_volume) FILTER (WHERE hour BETWEEN 17 AND 19) AS pm_flow
-    FROM fact_station_volume
+    FROM station_volume
     WHERE day_type = 'WEEKDAY'
     GROUP BY year_month, station_code
 )
