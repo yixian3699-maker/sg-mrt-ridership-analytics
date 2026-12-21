@@ -11,6 +11,10 @@ on:
 jobs:
   pull-data:
     runs-on: ubuntu-latest
+    # The default GITHUB_TOKEN is read-only, so the final `git push` was
+    # rejected (exit code 128). The job needs write access to commit data/raw/.
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
